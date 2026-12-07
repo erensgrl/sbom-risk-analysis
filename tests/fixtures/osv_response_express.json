@@ -1,0 +1,22 @@
+{
+  "vulns": [
+    {
+      "id": "OSV-FIXTURE-001",
+      "modified": "2026-01-10T00:00:00Z",
+      "published": "2025-12-20T00:00:00Z",
+      "summary": "Synthetic fixture vulnerability for express; not a real advisory",
+      "details": "Test-only record. Do not interpret as a real security finding.",
+      "aliases": ["CVE-FIXTURE-001"],
+      "affected": [
+        {
+          "package": {"ecosystem": "npm", "name": "express", "purl": "pkg:npm/express"},
+          "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "4.19.0"}]}],
+          "versions": ["4.18.2"]
+        }
+      ],
+      "severity": [
+        {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T12:00:00Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:npm/juice-shop-server@20.5.0",
+      "name": "juice-shop-server",
+      "version": "20.5.0",
+      "purl": "pkg:npm/juice-shop-server@20.5.0"
+    }
+  },
+  "components": [
+    {"type":"library","bom-ref":"pkg:npm/express@4.18.2","name":"express","version":"4.18.2","purl":"pkg:npm/express@4.18.2"},
+    {"type":"library","bom-ref":"pkg:npm/body-parser@1.20.1","name":"body-parser","version":"1.20.1","purl":"pkg:npm/body-parser@1.20.1"},
+    {"type":"library","bom-ref":"pkg:npm/cookie@0.5.0","name":"cookie","version":"0.5.0","purl":"pkg:npm/cookie@0.5.0"},
+    {"type":"library","bom-ref":"pkg:npm/qs@6.11.0","name":"qs","version":"6.11.0","purl":"pkg:npm/qs@6.11.0"},
+    {"type":"library","bom-ref":"pkg:npm/cookie-signature@1.0.6","name":"cookie-signature","version":"1.0.6","purl":"pkg:npm/cookie-signature@1.0.6"},
+    {"type":"library","bom-ref":"pkg:npm/lodash@4.17.21","name":"lodash","version":"4.17.21","purl":"pkg:npm/lodash@4.17.21"},
+    {"type":"library","bom-ref":"pkg:npm/debug@4.3.4","name":"debug","version":"4.3.4","purl":"pkg:npm/debug@4.3.4"},
+    {"type":"library","bom-ref":"pkg:npm/debug@3.2.7","name":"debug","version":"3.2.7","purl":"pkg:npm/debug@3.2.7"},
+    {"type":"library","bom-ref":"pkg:npm/ms@2.1.2","name":"ms","version":"2.1.2","purl":"pkg:npm/ms@2.1.2"}
+  ],
+  "dependencies": [
+    {"ref":"pkg:npm/juice-shop-server@20.5.0","dependsOn":["pkg:npm/express@4.18.2","pkg:npm/lodash@4.17.21","pkg:npm/debug@4.3.4","pkg:npm/debug@3.2.7"]},
+    {"ref":"pkg:npm/express@4.18.2","dependsOn":["pkg:npm/body-parser@1.20.1","pkg:npm/cookie@0.5.0"]},
+    {"ref":"pkg:npm/body-parser@1.20.1","dependsOn":["pkg:npm/qs@6.11.0"]},
+    {"ref":"pkg:npm/cookie@0.5.0","dependsOn":["pkg:npm/cookie-signature@1.0.6"]},
+    {"ref":"pkg:npm/qs@6.11.0","dependsOn":[]},
+    {"ref":"pkg:npm/cookie-signature@1.0.6","dependsOn":[]},
+    {"ref":"pkg:npm/lodash@4.17.21","dependsOn":[]},
+    {"ref":"pkg:npm/debug@4.3.4","dependsOn":["pkg:npm/ms@2.1.2"]},
+    {"ref":"pkg:npm/debug@3.2.7","dependsOn":["pkg:npm/ms@2.1.2"]},
+    {"ref":"pkg:npm/ms@2.1.2","dependsOn":[]}
+  ]
+}

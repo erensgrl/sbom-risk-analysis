@@ -1,0 +1,11 @@
+dependent_id,dependency_id
+pkg:npm/juice-shop-server@20.5.0,pkg:npm/express@4.18.2
+pkg:npm/juice-shop-server@20.5.0,pkg:npm/lodash@4.17.21
+pkg:npm/juice-shop-server@20.5.0,pkg:npm/debug@4.3.4
+pkg:npm/juice-shop-server@20.5.0,pkg:npm/debug@3.2.7
+pkg:npm/express@4.18.2,pkg:npm/body-parser@1.20.1
+pkg:npm/express@4.18.2,pkg:npm/cookie@0.5.0
+pkg:npm/body-parser@1.20.1,pkg:npm/qs@6.11.0
+pkg:npm/cookie@0.5.0,pkg:npm/cookie-signature@1.0.6
+pkg:npm/debug@4.3.4,pkg:npm/ms@2.1.2
+pkg:npm/debug@3.2.7,pkg:npm/ms@2.1.2

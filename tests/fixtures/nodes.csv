@@ -1,0 +1,11 @@
+node_id,name,version,purl,is_root,cvss_max,vulnerability_count,scored_vulnerability_count,unscored_vulnerability_count,score_status
+pkg:npm/juice-shop-server@20.5.0,juice-shop-server,20.5.0,pkg:npm/juice-shop-server@20.5.0,true,,0,0,0,root
+pkg:npm/express@4.18.2,express,4.18.2,pkg:npm/express@4.18.2,false,7.5,1,1,0,scored
+pkg:npm/body-parser@1.20.1,body-parser,1.20.1,pkg:npm/body-parser@1.20.1,false,,0,0,0,none
+pkg:npm/cookie@0.5.0,cookie,0.5.0,pkg:npm/cookie@0.5.0,false,,0,0,0,none
+pkg:npm/qs@6.11.0,qs,6.11.0,pkg:npm/qs@6.11.0,false,9.8,1,1,0,scored
+pkg:npm/cookie-signature@1.0.6,cookie-signature,1.0.6,pkg:npm/cookie-signature@1.0.6,false,,0,0,0,none
+pkg:npm/lodash@4.17.21,lodash,4.17.21,pkg:npm/lodash@4.17.21,false,5.3,1,1,0,scored
+pkg:npm/debug@4.3.4,debug,4.3.4,pkg:npm/debug@4.3.4,false,6.1,2,1,1,partially_scored
+pkg:npm/debug@3.2.7,debug,3.2.7,pkg:npm/debug@3.2.7,false,,1,0,1,unscored
+pkg:npm/ms@2.1.2,ms,2.1.2,pkg:npm/ms@2.1.2,false,,0,0,0,none

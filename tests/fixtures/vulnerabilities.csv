@@ -1,0 +1,7 @@
+node_id,osv_id,aliases,cvss_version,cvss_base_score,cvss_vector,score_source,score_status
+pkg:npm/express@4.18.2,OSV-FIXTURE-001,"[""CVE-FIXTURE-001""]",3.1,7.5,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N,NVD,scored
+pkg:npm/qs@6.11.0,OSV-FIXTURE-002,"[""CVE-FIXTURE-002""]",3.1,9.8,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H,OSV,scored
+pkg:npm/lodash@4.17.21,OSV-FIXTURE-003,"[""CVE-FIXTURE-003""]",3.1,5.3,CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:N,OSV,scored
+pkg:npm/debug@4.3.4,OSV-FIXTURE-004,"[""CVE-FIXTURE-004""]",3.1,6.1,CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N,OSV,scored
+pkg:npm/debug@4.3.4,OSV-FIXTURE-005,"[""CVE-FIXTURE-005""]",,,,none,unscored
+pkg:npm/debug@3.2.7,OSV-FIXTURE-006,"[""CVE-FIXTURE-006""]",,,,none,unscored

@@ -1,0 +1,22 @@
+{
+  "vulns": [
+    {
+      "id": "OSV-FIXTURE-002",
+      "modified": "2026-01-11T00:00:00Z",
+      "published": "2025-12-21T00:00:00Z",
+      "summary": "Synthetic fixture vulnerability for qs; not a real advisory",
+      "details": "Test-only record. OSV CVSS_V3 vector is included to exercise fallback scoring.",
+      "aliases": ["CVE-FIXTURE-002"],
+      "affected": [
+        {
+          "package": {"ecosystem": "npm", "name": "qs", "purl": "pkg:npm/qs"},
+          "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "6.12.0"}]}],
+          "versions": ["6.11.0"]
+        }
+      ],
+      "severity": [
+        {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+      ]
+    }
+  ]
+}

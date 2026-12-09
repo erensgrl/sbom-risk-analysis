@@ -2,7 +2,7 @@
   "project": "OWASP Juice Shop",
   "repository": "https://github.com/juice-shop/juice-shop",
   "git_tag": "v20.5.0",
-  "commit": "ab1f993",
+  "commit": "ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23",
   "ecosystem": "npm",
   "scope": "root/server application, production dependencies only (devDependencies omitted, frontend excluded)",
   "lockfile": "package-lock.json",

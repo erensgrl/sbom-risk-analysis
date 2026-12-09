@@ -1,0 +1,99 @@
+{
+  "generated_at": "2026-12-09T11:22:06+00:00",
+  "sbom": {
+    "sbom_file": "data/raw/sbom/juice-shop-server.cdx.json",
+    "spec_version": "1.6",
+    "missing_bom_ref": [],
+    "duplicate_bom_ref": [],
+    "missing_purl": [],
+    "unknown_dependency_ref": [],
+    "unknown_depends_on": [],
+    "self_loops": [],
+    "duplicate_edges_removed": 0,
+    "components_without_dependency_entry": [],
+    "development_flagged": [
+      "juice-shop@20.5.0|rimraf@3.0.2",
+      "juice-shop@20.5.0|rimraf@3.0.2|glob@7.2.3",
+      "juice-shop@20.5.0|which@2.0.2",
+      "juice-shop@20.5.0|fs.realpath@1.0.0",
+      "juice-shop@20.5.0|inflight@1.0.6",
+      "juice-shop@20.5.0|minimatch@3.1.5",
+      "juice-shop@20.5.0|path-is-absolute@1.0.1",
+      "juice-shop@20.5.0|set-blocking@2.0.0",
+      "juice-shop@20.5.0|isexe@2.0.0",
+      "juice-shop@20.5.0|brace-expansion@1.1.18",
+      "juice-shop@20.5.0|signal-exit@3.0.7",
+      "juice-shop@20.5.0|string-width@4.2.3",
+      "juice-shop@20.5.0|string-width@4.2.3|is-fullwidth-code-point@3.0.0",
+      "juice-shop@20.5.0|string-width@4.2.3|strip-ansi@6.0.1",
+      "juice-shop@20.5.0|string-width@4.2.3|ansi-regex@5.0.1",
+      "juice-shop@20.5.0|balanced-match@1.0.2",
+      "juice-shop@20.5.0|concat-map@0.0.1",
+      "juice-shop@20.5.0|aggregate-error@3.1.0",
+      "juice-shop@20.5.0|emoji-regex@8.0.0",
+      "juice-shop@20.5.0|clean-stack@2.2.0",
+      "juice-shop@20.5.0|indent-string@4.0.0",
+      "juice-shop@20.5.0|imurmurhash@0.1.4"
+    ],
+    "root_id": "juice-shop@20.5.0",
+    "component_count_including_root": 587,
+    "nested_component_count": 141,
+    "edge_count": 969,
+    "unique_purl_count": 530,
+    "names_with_multiple_versions": 32
+  },
+  "graph": {
+    "removed_unreachable": 0,
+    "node_count": 587,
+    "edge_count": 969,
+    "direct_dependency_count": 53,
+    "max_depth_from_root": 7,
+    "leaf_count": 292,
+    "checks": {
+      "exactly_one_root": true,
+      "root_has_no_incoming_edges": true,
+      "no_self_loops": true,
+      "all_nodes_reachable_from_root": true,
+      "is_acyclic": true,
+      "ok": true
+    }
+  },
+  "osv": {
+    "withdrawn_skipped": [],
+    "version_check_rejected": [],
+    "version_check_unparseable": [],
+    "missing_record": [],
+    "queried_purls": 530,
+    "purls_with_osv_hits": 35,
+    "unique_osv_ids": 108,
+    "confirmed_purls": 35,
+    "matched_nodes": 36,
+    "match_rows": 113
+  },
+  "cvss": {
+    "score_source_per_unique_vuln": {
+      "NVD": 81,
+      "none": 24,
+      "OSV": 3
+    },
+    "node_score_status": {
+      "none": 550,
+      "scored": 27,
+      "unscored": 5,
+      "partially_scored": 4,
+      "root": 1
+    },
+    "nvd_failures": []
+  },
+  "checks": {
+    "node_ids_unique": true,
+    "exactly_one_root": true,
+    "edge_endpoints_defined": true,
+    "no_duplicate_edges": true,
+    "no_self_loops": true,
+    "vulnerability_node_ids_defined": true,
+    "cvss_scores_in_0_10": true,
+    "unscored_rows_have_empty_score": true,
+    "unscored_rows_have_source_none": true
+  }
+}

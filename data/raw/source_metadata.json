@@ -1,0 +1,19 @@
+{
+  "project": "OWASP Juice Shop",
+  "repository": "https://github.com/juice-shop/juice-shop",
+  "git_tag": "v20.5.0",
+  "commit": "ab1f993",
+  "ecosystem": "npm",
+  "scope": "root/server application, production dependencies only (devDependencies omitted, frontend excluded)",
+  "lockfile": "package-lock.json",
+  "lockfile_sha256": "3586d0231f51187b1c6311022ccff9dd3e2d74567ab9da919f4cc9f03ac64aed",
+  "install_command": "npm ci --ignore-scripts",
+  "sbom_tool": "@cyclonedx/cyclonedx-npm 4.2.1",
+  "sbom_command": "cyclonedx-npm --omit=dev --output-format=JSON --output-file=bom.json",
+  "sbom_format": "CycloneDX JSON",
+  "sbom_file": "data/raw/sbom/juice-shop-server.cdx.json",
+  "sbom_sha256": "51ff24b0940844b0e061981649dc631729b46666627e9708d45858e4a9ad1ea2",
+  "sbom_created_at": "2026-12-09T13:05:00+03:00",
+  "node_version": "v24.23.0",
+  "npm_version": "11.21.3"
+}

@@ -1,9 +1,9 @@
-"""
+﻿"""
 Çalışma D (Monte Carlo Simülasyonu) ve Çalışma E (CVSS vs. Duyarlılık Karşılaştırması).
 
-Kesin deney parametreleri (Ortak Teknik Sözleşme):
-- Seed: 42
-- Simülasyon sayısı: 200
+Gerçek sbom_risk.numerical modülünü (build_risk_system, solve_sensitivity) kullanır.
+Kesin deney parametreleri:
+- Seed: 42 | Simülasyon sayısı: 200
 - Alfa: Uniform(0.1, 0.9)
 - Ham kenar ağırlıkları: Uniform(0.5, 1.5) -> satır bazında normalizasyon
 - Referans çözüm: SciPy spsolve
@@ -17,19 +17,59 @@ from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
-from src.sbom_risk.experiments.metrics import (
+from sbom_risk.experiments.metrics import (
     compute_spearman_rank_correlation,
     evaluate_top_k_patch_reduction,
     get_candidate_indices,
     rank_candidates_by_cvss,
     rank_candidates_by_sensitivity,
 )
-from tests.mocks.mock_numerical_model import (
-    build_system_from_dataframes,
-    solve_sensitivity_direct,
-)
+from sbom_risk.numerical.risk_model import build_risk_system
+from sbom_risk.numerical.sensitivity import solve_sensitivity
+
+
+def _build_aligned_system(
+    nodes_df: pd.DataFrame,
+    edges_df: pd.DataFrame,
+    alpha: float = 0.5,
+) -> Tuple[sparse.csr_matrix, np.ndarray, int, List[str], pd.DataFrame]:
+    A, b, node_ids, _ = build_risk_system(nodes_df, edges_df, alpha=alpha)
+    nodes_aligned = nodes_df.set_index("node_id").loc[node_ids].reset_index()
+    roots = nodes_aligned[nodes_aligned["is_root"].astype(bool)]
+    if len(roots) != 1:
+        raise ValueError(f"Tam olarak 1 root düğümü olmalı, bulunan: {len(roots)}")
+    root_idx = int(roots.index[0])
+    return A.tocsr(), np.asarray(b, dtype=float), root_idx, list(node_ids), nodes_aligned
+
+
+def _build_weighted_system(
+    node_ids: Sequence[str],
+    edges_df: pd.DataFrame,
+    alpha: float,
+    raw_edge_weights: np.ndarray,
+) -> sparse.csr_matrix:
+    """
+    Monte Carlo için rastgele ham kenar ağırlıklarını satır bazında normalize edip
+    A = I - alpha * W seyrek matrisini kurar.
+    """
+    n = len(node_ids)
+    node_to_idx = {str(nid): idx for idx, nid in enumerate(node_ids)}
+    rows = edges_df["dependent_id"].astype(str).map(node_to_idx).to_numpy(dtype=int)
+    cols = edges_df["dependency_id"].astype(str).map(node_to_idx).to_numpy(dtype=int)
+
+    row_sums = np.zeros(n, dtype=float)
+    np.add.at(row_sums, rows, raw_edge_weights)
+    norm_w = np.divide(
+        raw_edge_weights,
+        row_sums[rows],
+        out=np.zeros_like(raw_edge_weights),
+        where=row_sums[rows] > 0.0,
+    )
+    W = sparse.csr_matrix((norm_w, (rows, cols)), shape=(n, n), dtype=float)
+    return (sparse.identity(n, format="csr", dtype=float) - alpha * W).tocsr()
 
 
 def run_alpha_sweep(
@@ -37,12 +77,10 @@ def run_alpha_sweep(
     edges_df: pd.DataFrame,
     alphas: Sequence[float] = tuple(round(0.1 * i, 1) for i in range(1, 10)),
 ) -> pd.DataFrame:
-    """
-    Görsel 6 için deterministik alfa taraması (eşit kenar ağırlıklarıyla).
-    """
+    """Görsel 6 için deterministik alfa taraması (eşit kenar ağırlıklarıyla)."""
     rows: List[Dict[str, float]] = []
     for alpha in alphas:
-        _, A, b, root_idx = build_system_from_dataframes(nodes_df, edges_df, alpha=alpha)
+        A, b, root_idx, _, _ = _build_aligned_system(nodes_df, edges_df, alpha=alpha)
         x = np.asarray(spsolve(A.tocsc(), b), dtype=float)
         rows.append(
             {
@@ -62,15 +100,17 @@ def run_cvss_vs_sensitivity_study(
     k_values: Sequence[int] = (1, 3, 5),
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Çalışma E: CVSS sıralaması ile Delta R_j = b_j * s_j sıralamasının
-    ilk 1, 3 ve 5 paket için ana uygulama riskini azaltma performansını karşılaştırır.
+    Çalışma E: CVSS sıralaması (eşitlikte node_id alfabetik) ile
+    Delta R_j = b_j * s_j sıralamasının ilk 1, 3 ve 5 paket için risk azaltımı kıyası.
     """
-    _, A, b, root_idx = build_system_from_dataframes(nodes_df, edges_df, alpha=alpha)
-    sensitivity = solve_sensitivity_direct(A, root_idx)
+    A, b, root_idx, _, nodes_aligned = _build_aligned_system(
+        nodes_df, edges_df, alpha=alpha
+    )
+    sensitivity = np.asarray(solve_sensitivity(A, root_idx), dtype=float)
     delta_r = b * sensitivity
 
-    cvss_ranked = rank_candidates_by_cvss(nodes_df, b)
-    sens_ranked = rank_candidates_by_sensitivity(nodes_df, b, sensitivity)
+    cvss_ranked = rank_candidates_by_cvss(nodes_aligned, b)
+    sens_ranked = rank_candidates_by_sensitivity(nodes_aligned, b, sensitivity)
 
     comparison_rows: List[Dict[str, object]] = []
     for strategy_name, ranked_idx in [
@@ -85,13 +125,7 @@ def run_cvss_vs_sensitivity_study(
             k_values=k_values,
         )
         for item in evals:
-            comparison_rows.append(
-                {
-                    "strategy": strategy_name,
-                    "alpha": alpha,
-                    **item,
-                }
-            )
+            comparison_rows.append({"strategy": strategy_name, "alpha": alpha, **item})
 
     top5_rows: List[Dict[str, object]] = []
     for strategy_name, ranked_idx in [
@@ -99,7 +133,7 @@ def run_cvss_vs_sensitivity_study(
         ("sensitivity_delta_r", sens_ranked[:5]),
     ]:
         for rank_pos, idx in enumerate(ranked_idx, start=1):
-            row = nodes_df.iloc[int(idx)]
+            row = nodes_aligned.iloc[int(idx)]
             top5_rows.append(
                 {
                     "strategy": strategy_name,
@@ -132,17 +166,20 @@ def run_monte_carlo_study(
     Çalışma D: Parametre belirsizliği altında 200 Monte Carlo simülasyonu çalıştırır.
     """
     rng = np.random.default_rng(seed)
-    n_edges = len(edges_df)
+    edges_clean = edges_df.drop_duplicates(subset=["dependent_id", "dependency_id"]).reset_index(
+        drop=True
+    )
+    n_edges = len(edges_clean)
 
     # Temel deterministik referans (alpha=0.5, eşit ağırlıklar)
-    _, A_base, b_base, root_idx = build_system_from_dataframes(
-        nodes_df, edges_df, alpha=baseline_alpha
+    A_base, b_base, root_idx, node_ids, nodes_aligned = _build_aligned_system(
+        nodes_df, edges_clean, alpha=baseline_alpha
     )
     x_base = np.asarray(spsolve(A_base.tocsc(), b_base), dtype=float)
-    s_base = solve_sensitivity_direct(A_base, root_idx)
+    s_base = np.asarray(solve_sensitivity(A_base, root_idx), dtype=float)
     delta_r_base = b_base * s_base
 
-    candidates = get_candidate_indices(nodes_df, b_base)
+    candidates = get_candidate_indices(nodes_aligned, b_base)
     n_cand = len(candidates)
     if n_cand == 0:
         raise ValueError("Pozitif CVSS başlangıç riskine sahip aday paket bulunamadı.")
@@ -152,7 +189,6 @@ def run_monte_carlo_study(
     base_ranks = np.empty(n_cand, dtype=int)
     base_ranks[base_order] = np.arange(1, n_cand + 1)
 
-    # Simülasyon akümülatörleri (aday paketler üzerinde)
     cand_sens_matrix = np.zeros((n_simulations, n_cand), dtype=float)
     cand_delta_r_matrix = np.zeros((n_simulations, n_cand), dtype=float)
     cand_rank_matrix = np.zeros((n_simulations, n_cand), dtype=int)
@@ -161,22 +197,15 @@ def run_monte_carlo_study(
     sim_rows: List[Dict[str, object]] = []
 
     for sim_id in range(1, n_simulations + 1):
-        # 1-2. Rastgele alfa ve ham kenar ağırlıkları
         alpha_sim = float(rng.uniform(alpha_low, alpha_high))
         raw_weights = rng.uniform(weight_low, weight_high, size=n_edges)
 
-        # 3-5. Satır bazında normalizasyon, W ve A matrislerinin kurulması
-        _, A_sim, b_sim, _ = build_system_from_dataframes(
-            nodes_df, edges_df, alpha=alpha_sim, edge_weights=raw_weights
-        )
-
-        # 6-7. Risk sistemini çöz ve R_root hesapla
-        x_sim = np.asarray(spsolve(A_sim.tocsc(), b_sim), dtype=float)
+        A_sim = _build_weighted_system(node_ids, edges_clean, alpha_sim, raw_weights)
+        x_sim = np.asarray(spsolve(A_sim.tocsc(), b_base), dtype=float)
         r_root_sim = float(x_sim[root_idx])
 
-        # 8-9. Duyarlılık sistemi ve paket öncelikleri (Delta R_j = b_j * s_j)
-        s_sim = solve_sensitivity_direct(A_sim, root_idx)
-        delta_r_sim = b_sim * s_sim
+        s_sim = np.asarray(solve_sensitivity(A_sim, root_idx), dtype=float)
+        delta_r_sim = b_base * s_sim
 
         cand_s = s_sim[candidates]
         cand_dr = delta_r_sim[candidates]
@@ -201,7 +230,7 @@ def run_monte_carlo_study(
                 "alpha": alpha_sim,
                 "root_risk": r_root_sim,
                 "spearman_corr_vs_baseline": spearman_corr,
-                "top1_node_id": str(nodes_df.iloc[top1_global_idx]["node_id"]),
+                "top1_node_id": str(nodes_aligned.iloc[top1_global_idx]["node_id"]),
                 "top1_delta_r": float(cand_dr[order[0]]),
             }
         )
@@ -210,7 +239,7 @@ def run_monte_carlo_study(
 
     pkg_rows: List[Dict[str, object]] = []
     for local_i, global_idx in enumerate(candidates):
-        node_row = nodes_df.iloc[int(global_idx)]
+        node_row = nodes_aligned.iloc[int(global_idx)]
         pkg_rows.append(
             {
                 "node_id": str(node_row["node_id"]),
@@ -249,7 +278,7 @@ def run_monte_carlo_study(
 
 
 def run_all_mc_and_ranking_experiments(
-    dataset_dir: Path = Path("data/synthetic/synthetic_n1000"),
+    dataset_dir: Path = Path("data/processed"),
     tables_dir: Path = Path("results/tables"),
     n_simulations: int = 200,
     seed: int = 42,
@@ -262,19 +291,16 @@ def run_all_mc_and_ranking_experiments(
     nodes_df = pd.read_csv(dataset_dir / "nodes.csv")
     edges_df = pd.read_csv(dataset_dir / "edges.csv")
 
-    # 1. Deterministik alfa taraması (Görsel 6)
     alpha_df = run_alpha_sweep(nodes_df, edges_df)
     alpha_csv = tables_dir / "alpha_sweep.csv"
     alpha_df.to_csv(alpha_csv, index=False)
 
-    # 2. Çalışma E: CVSS vs. Duyarlılık sıralaması karşılaştırması
     comp_df, top5_df = run_cvss_vs_sensitivity_study(nodes_df, edges_df, alpha=0.5)
     comp_csv = tables_dir / "cvss_vs_sensitivity_reduction.csv"
     top5_csv = tables_dir / "cvss_vs_sensitivity_top5_packages.csv"
     comp_df.to_csv(comp_csv, index=False)
     top5_df.to_csv(top5_csv, index=False)
 
-    # 3. Çalışma D: 200 Monte Carlo simülasyonu (seed=42)
     sim_df, pkg_df, stats = run_monte_carlo_study(
         nodes_df, edges_df, n_simulations=n_simulations, seed=seed
     )
@@ -289,9 +315,7 @@ def run_all_mc_and_ranking_experiments(
     print(f"[OK] Çalışma D kaydedildi: {sim_csv} ve {pkg_csv}\n")
 
     print("=== Çalışma E: CVSS vs. Duyarlılık Risk Azaltımı (%) ===")
-    print(
-        comp_df[["strategy", "k", "R_0", "R_k", "reduction_pct"]].to_string(index=False)
-    )
+    print(comp_df[["strategy", "k", "R_0", "R_k", "reduction_pct"]].to_string(index=False))
 
     print("\n=== Çalışma D: Monte Carlo Özeti (N_sim=200, seed=42) ===")
     for key, val in stats.items():
@@ -301,7 +325,8 @@ def run_all_mc_and_ranking_experiments(
     print(
         pkg_df[
             [
-                "node_id",
+                "name",
+                "version",
                 "cvss_max",
                 "baseline_rank",
                 "mean_rank",
@@ -322,7 +347,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=Path,
-        default=Path("data/synthetic/synthetic_n1000"),
+        default=Path("data/processed"),
         help="nodes.csv ve edges.csv içeren klasör yolu",
     )
     parser.add_argument(

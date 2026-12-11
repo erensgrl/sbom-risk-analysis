@@ -23,8 +23,8 @@
         "unscored_only_nodes": 1
       },
       "files": {
-        "nodes": "data\\synthetic\\synthetic_n100\\nodes.csv",
-        "edges": "data\\synthetic\\synthetic_n100\\edges.csv"
+        "nodes": "data/synthetic/synthetic_n100/nodes.csv",
+        "edges": "data/synthetic/synthetic_n100/edges.csv"
       }
     },
     "synthetic_n500": {
@@ -50,8 +50,8 @@
         "unscored_only_nodes": 6
       },
       "files": {
-        "nodes": "data\\synthetic\\synthetic_n500\\nodes.csv",
-        "edges": "data\\synthetic\\synthetic_n500\\edges.csv"
+        "nodes": "data/synthetic/synthetic_n500/nodes.csv",
+        "edges": "data/synthetic/synthetic_n500/edges.csv"
       }
     },
     "synthetic_n1000": {
@@ -77,8 +77,8 @@
         "unscored_only_nodes": 18
       },
       "files": {
-        "nodes": "data\\synthetic\\synthetic_n1000\\nodes.csv",
-        "edges": "data\\synthetic\\synthetic_n1000\\edges.csv"
+        "nodes": "data/synthetic/synthetic_n1000/nodes.csv",
+        "edges": "data/synthetic/synthetic_n1000/edges.csv"
       }
     },
     "synthetic_n5000": {
@@ -104,8 +104,8 @@
         "unscored_only_nodes": 61
       },
       "files": {
-        "nodes": "data\\synthetic\\synthetic_n5000\\nodes.csv",
-        "edges": "data\\synthetic\\synthetic_n5000\\edges.csv"
+        "nodes": "data/synthetic/synthetic_n5000/nodes.csv",
+        "edges": "data/synthetic/synthetic_n5000/edges.csv"
       }
     }
   }

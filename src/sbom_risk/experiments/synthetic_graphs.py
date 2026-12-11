@@ -146,7 +146,7 @@ def generate_synthetic_graph(
                     "vulnerability_count": 0,
                     "scored_vulnerability_count": 0,
                     "unscored_vulnerability_count": 0,
-                    "score_status": "no_vulnerability",
+                    "score_status": "root",
                 }
             )
             continue
@@ -171,16 +171,16 @@ def generate_synthetic_graph(
             if scored_count > 0:
                 scores = _sample_cvss_v3(rng, scored_count)
                 cvss_max = float(np.max(scores))
-                score_status = "scored" if unscored_count == 0 else "partial"
+                score_status = "scored" if unscored_count == 0 else "partially_scored"
             else:
                 cvss_max = np.nan
-                score_status = "unscored_only"
+                score_status = "unscored"
         else:
             vuln_count = 0
             scored_count = 0
             unscored_count = 0
             cvss_max = np.nan
-            score_status = "no_vulnerability"
+            score_status = "none"
 
         node_rows.append(
             {
@@ -247,7 +247,7 @@ def validate_graph(nodes_df: pd.DataFrame, edges_df: pd.DataFrame) -> Dict[str, 
         "leaf_ratio": float((out_degrees == 0).mean()),
         "longest_path_length": int(nx.dag_longest_path_length(G)),
         "scored_vulnerable_nodes": scored_vuln_nodes,
-        "unscored_only_nodes": int((nodes_df["score_status"] == "unscored_only").sum()),
+        "unscored_only_nodes": int((nodes_df["score_status"] == "unscored").sum()),
     }
 
 

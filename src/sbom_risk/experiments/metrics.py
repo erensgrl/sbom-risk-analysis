@@ -23,12 +23,13 @@ def compute_residual_metrics(
     x: np.ndarray,
 ) -> Tuple[float, float]:
     """
-    Mutlak artık normu ||b - Ax||_2 ve normalize edilmiş artık hata ||b - Ax||_2 / ||b||_2.
+    Mutlak artık normu ||Ax - b||_inf ve ortak sözleşmeye uygun normalize edilmiş
+    artık hata ||Ax - b||_inf / max(||b||_inf, 1e-15).
     """
-    residual = b - A @ x
-    res_norm = float(np.linalg.norm(residual, ord=2))
-    b_norm = float(np.linalg.norm(b, ord=2))
-    rel_res = res_norm / b_norm if b_norm > 0.0 else res_norm
+    residual = A @ x - b
+    res_norm = float(np.linalg.norm(residual, ord=np.inf))
+    b_scale = max(float(np.linalg.norm(b, ord=np.inf)), 1e-15)
+    rel_res = res_norm / b_scale
     return res_norm, float(rel_res)
 
 

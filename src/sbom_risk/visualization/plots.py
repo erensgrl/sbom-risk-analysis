@@ -56,13 +56,13 @@ def _save_with_caption(fig: plt.Figure, out_path: Path, caption: str) -> None:
     plt.close(fig)
     print(f"[OK] Grafik kaydedildi: {out_path}")
 
-
 def plot_01_convergence_curves(
     history_df: pd.DataFrame,
     figures_dir: Path,
-    dataset_name: str = "synthetic_n1000",
+    dataset_name: str = "juice_shop_v20.5.0",
     alpha: float = 0.5,
     tol: float = 1e-10,
+    node_order: str | None = None,
 ) -> None:
     """1. Jacobi, Gauss-Seidel ve SOR yakınsama eğrileri."""
     sub = history_df[history_df["dataset"] == dataset_name]
@@ -89,12 +89,15 @@ def plot_01_convergence_curves(
     ax.axhline(tol, color="gray", linestyle=":", linewidth=1.3, label=f"Tolerans ({tol:.0e})")
     ax.set_title(f"İteratif Yöntemlerin Yakınsama Eğrileri ({dataset_name})")
     ax.set_xlabel("İterasyon Sayısı (k)")
-    ax.set_ylabel("Normalize Edilmiş Artık Hata ||b - Ax||₂ / ||b||₂ (Log)")
+    ax.set_ylabel("Göreli Artık Hata ||Ax_k - b||∞ / max(||b||∞, 10⁻¹⁵) (Log)")
     ax.legend()
 
+    order_label = node_order or (
+        "natural (SBOM sırası)" if dataset_name == "juice_shop_v20.5.0" else "shuffled (seed=42)"
+    )
     caption = (
         f"Deney: Çalışma B (Yakınsama Analizi) | Veri: {dataset_name} | "
-        f"α={alpha}, x₀=0, tol={tol:.0e}, düğüm sırası: shuffled (seed=42)"
+        f"α={alpha}, x₀=0, tol={tol:.0e}, düğüm sırası: {order_label}"
     )
     _save_with_caption(fig, figures_dir / "01_convergence_curves.png", caption)
 
@@ -148,14 +151,20 @@ def plot_03_iteration_comparison(
     scaling_df: pd.DataFrame,
     figures_dir: Path,
 ) -> None:
-    """3. İterasyon sayısı karşılaştırması (tüm boyutlar)."""
+    """3. İterasyon sayısı karşılaştırması (gerçek ve sentetik boyutlar)."""
     iter_df = scaling_df[scaling_df["method"] != "spsolve_ref"].copy()
-    datasets = list(iter_df["dataset"].unique())
+    ds_meta = (
+        iter_df[["dataset", "n_nodes"]]
+        .drop_duplicates()
+        .assign(is_syn=lambda d: d["dataset"].str.startswith("synthetic_"))
+        .sort_values(["is_syn", "n_nodes"], ascending=[True, True])
+    )
+    datasets = ds_meta["dataset"].tolist()
     methods = list(iter_df["method"].unique())
 
     x = np.arange(len(datasets))
     width = 0.25
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(9.5, 5))
     palette = ["#1f77b4", "#2ca02c", "#d62728"]
 
     for idx, method in enumerate(methods):
@@ -180,21 +189,27 @@ def plot_03_iteration_comparison(
                 fontsize=8.5,
             )
 
+    tick_labels = [
+        f"Juice Shop\n(N={int(n_val)})" if ds == "juice_shop_v20.5.0" else f"Sentetik\nN={int(n_val)}"
+        for ds, n_val in zip(ds_meta["dataset"], ds_meta["n_nodes"])
+    ]
+    if "juice_shop_v20.5.0" in datasets and len(datasets) > 1:
+        ax.axvline(0.5, color="gray", linestyle="--", linewidth=1.0, alpha=0.6)
+
     ax.set_xticks(x)
-    ax.set_xticklabels([f"N={int(iter_df[iter_df['dataset'] == d]['n_nodes'].iloc[0])}" for d in datasets])
+    ax.set_xticklabels(tick_labels)
     ax.set_title("Sistem Boyutuna Göre İterasyon Sayısı Karşılaştırması")
-    ax.set_xlabel("Sistem Boyutu (Düğüm Sayısı)")
+    ax.set_xlabel("Veri Seti ve Sistem Boyutu (Düğüm Sayısı)")
     ax.set_ylabel("Yakınsama İterasyon Sayısı")
     ax.legend()
 
     alpha = float(iter_df["alpha"].iloc[0])
     tol = float(iter_df["tol"].iloc[0])
     caption = (
-        f"Deney: Çalışma B (İterasyon Karşılaştırması) | N ∈ {{100, 500, 1000, 5000}} | "
-        f"α={alpha}, tol={tol:.0e}, x₀=0"
+        f"Deney: Çalışma B (İterasyon Karşılaştırması) | Gerçek (Juice Shop, N=587) ve "
+        f"Sentetik (N ∈ {{100, 500, 1000, 5000}}) | α={alpha}, tol={tol:.0e}, x₀=0"
     )
     _save_with_caption(fig, figures_dir / "03_iteration_comparison.png", caption)
-
 
 def plot_04_sor_omega_performance(
     sor_df: pd.DataFrame,
@@ -265,7 +280,10 @@ def plot_05_scaling_runtime(
     scaling_df: pd.DataFrame,
     figures_dir: Path,
 ) -> None:
-    """5. Sistem büyüklüğüne göre çalışma süresi (log-log ölçek)."""
+    """5. Sistem büyüklüğüne göre çalışma süresi (sentetik ölçekleme, log-log)."""
+    syn_df = scaling_df[scaling_df["dataset"].str.startswith("synthetic_")].copy()
+    plot_df = syn_df if not syn_df.empty else scaling_df.copy()
+
     fig, ax = plt.subplots(figsize=(8.5, 5))
     styles = {
         "spsolve_ref": ("-D", "#7f7f7f"),
@@ -273,7 +291,7 @@ def plot_05_scaling_runtime(
         "gauss_seidel": ("-s", "#2ca02c"),
     }
 
-    for method, grp in scaling_df.groupby("method", sort=False):
+    for method, grp in plot_df.groupby("method", sort=False):
         grp_s = grp.sort_values("n_nodes")
         fmt, color = styles.get(method, ("--^", "#d62728"))
         ax.loglog(
@@ -286,16 +304,27 @@ def plot_05_scaling_runtime(
             label=_format_method_label(method),
         )
 
-    ax.set_title("Sistem Büyüklüğüne Göre Çalışma Süresi Ölçeklenmesi")
+    real_df = scaling_df[scaling_df["dataset"] == "juice_shop_v20.5.0"]
+    if not real_df.empty:
+        n_real = int(real_df["n_nodes"].iloc[0])
+        ax.axvline(
+            n_real,
+            color="#9467bd",
+            linestyle=":",
+            linewidth=1.4,
+            label=f"Juice Shop boyutu (N={n_real})",
+        )
+
+    ax.set_title("Sistem Büyüklüğüne Göre Çalışma Süresi Ölçeklenmesi (Sentetik DAG)")
     ax.set_xlabel("Sistem Boyutu N (Log Ölçek)")
     ax.set_ylabel("Medyan Çalışma Süresi (ms, Log Ölçek)")
     ax.legend()
 
-    alpha = float(scaling_df["alpha"].iloc[0])
-    tol = float(scaling_df["tol"].iloc[0])
+    alpha = float(plot_df["alpha"].iloc[0])
+    tol = float(plot_df["tol"].iloc[0])
     caption = (
-        f"Deney: Çalışma B (Ölçeklenebilirlik) | N ∈ {{100, 500, 1000, 5000}} | "
-        f"α={alpha}, tol={tol:.0e}, seyrek CSR/CSC formatı"
+        f"Deney: Çalışma B (Ölçeklenebilirlik) | Sentetik DAG: N ∈ {{100, 500, 1000, 5000}} | "
+        f"α={alpha}, tol={tol:.0e}, 1 ısınma + 5 tekrar medyanı, seyrek CSR/CSC"
     )
     _save_with_caption(fig, figures_dir / "05_scaling_runtime.png", caption)
 
@@ -433,24 +462,27 @@ def plot_08_monte_carlo_risk_dist(
 def plot_09_top5_frequency(
     pkg_df: pd.DataFrame,
     figures_dir: Path,
-    dataset_label: str = "synthetic_n1000",
+    dataset_label: str = "juice_shop_v20.5.0",
     top_n: int = 10,
+    n_sim: int = 200,
 ) -> None:
     """9. İlk 5'e girme sıklığı grafiği."""
     sub = pkg_df.head(top_n).iloc[::-1]
     labels = [
-        f"{row['node_id']} (CVSS {row['cvss_max']:.1f}, #{int(row['baseline_rank'])})"
+        f"{row['name']}@{row['version']} (CVSS {row['cvss_max']:.1f}, #{int(row['baseline_rank'])})"
+        if {"name", "version"}.issubset(sub.columns)
+        else f"{row['node_id']} (CVSS {row['cvss_max']:.1f}, #{int(row['baseline_rank'])})"
         for _, row in sub.iterrows()
     ]
     freqs_pct = sub["top5_freq"].to_numpy(dtype=float) * 100.0
 
-    fig, ax = plt.subplots(figsize=(9, 5.5))
+    fig, ax = plt.subplots(figsize=(9.5, 5.5))
     bars = ax.barh(labels, freqs_pct, color="#2ca02c", edgecolor="black", alpha=0.85)
     for bar, val, cnt in zip(bars, freqs_pct, sub["top5_count"]):
         ax.text(
             bar.get_width() + 1.0,
             bar.get_y() + bar.get_height() / 2,
-            f"%{val:.1f} ({int(cnt)}/200)",
+            f"%{val:.1f} ({int(cnt)}/{n_sim})",
             va="center",
             fontsize=8.5,
         )
@@ -462,7 +494,7 @@ def plot_09_top5_frequency(
 
     caption = (
         f"Deney: Çalışma D (Sıralama Kararlılığı) | Veri: {dataset_label} | "
-        f"N_sim=200, seed=42, α~U(0.1, 0.9), ham ağırlık~U(0.5, 1.5)"
+        f"N_sim={n_sim}, seed=42, α~U(0.1, 0.9), ham ağırlık~U(0.5, 1.5)"
     )
     _save_with_caption(fig, figures_dir / "09_monte_carlo_top5_frequency.png", caption)
 
@@ -470,7 +502,7 @@ def plot_09_top5_frequency(
 def generate_all_plots(
     tables_dir: Path = Path("results/tables"),
     figures_dir: Path = Path("results/figures"),
-    dataset_label: str = "synthetic_n1000",
+    dataset_label: str = "juice_shop_v20.5.0",
 ) -> None:
     """Tüm 9 zorunlu grafiği tek seferde üretir."""
     figures_dir.mkdir(parents=True, exist_ok=True)
@@ -483,7 +515,16 @@ def generate_all_plots(
     sim_df = pd.read_csv(tables_dir / "mc_simulations.csv")
     pkg_df = pd.read_csv(tables_dir / "mc_package_summary.csv")
 
-    plot_01_convergence_curves(history_df, figures_dir, dataset_name=dataset_label)
+    ds_rows = scaling_df[scaling_df["dataset"] == dataset_label]
+    node_order = (
+        str(ds_rows["node_order"].iloc[0])
+        if (not ds_rows.empty and "node_order" in ds_rows.columns)
+        else None
+    )
+
+    plot_01_convergence_curves(
+        history_df, figures_dir, dataset_name=dataset_label, node_order=node_order
+    )
     plot_02_runtime_comparison(scaling_df, figures_dir, dataset_name=dataset_label)
     plot_03_iteration_comparison(scaling_df, figures_dir)
     plot_04_sor_omega_performance(sor_df, figures_dir)
@@ -491,7 +532,9 @@ def generate_all_plots(
     plot_06_alpha_risk_index(alpha_df, figures_dir, dataset_label=dataset_label)
     plot_07_cvss_vs_sensitivity(comp_df, figures_dir, dataset_label=dataset_label)
     plot_08_monte_carlo_risk_dist(sim_df, figures_dir, dataset_label=dataset_label)
-    plot_09_top5_frequency(pkg_df, figures_dir, dataset_label=dataset_label)
+    plot_09_top5_frequency(
+        pkg_df, figures_dir, dataset_label=dataset_label, n_sim=len(sim_df)
+    )
 
     print(f"\nToplam 9 grafik başarıyla oluşturuldu: {figures_dir}")
 
@@ -500,7 +543,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="9 zorunlu deney grafiğini üretir.")
     parser.add_argument("--tables-dir", type=Path, default=Path("results/tables"))
     parser.add_argument("--figures-dir", type=Path, default=Path("results/figures"))
-    parser.add_argument("--dataset-label", type=str, default="synthetic_n1000")
+    parser.add_argument("--dataset-label", type=str, default="juice_shop_v20.5.0")
     args = parser.parse_args()
 
     generate_all_plots(

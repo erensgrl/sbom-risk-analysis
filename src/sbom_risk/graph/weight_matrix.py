@@ -1,7 +1,7 @@
 """Seyrek bagimlilik agirlik matrisi (W) olusturma modulu.
 
 Matematiksel tanim:
-    W[i, j] = 1 & d_i   eger i dugumu j dugumune bagimliyse (dependent -> dependency)
+    W[i, j] = 1 / d_i   eger i dugumu j dugumune bagimliysa (dependent -> dependency)
     W[i, j] = 0         diger durumlarda
 
 Burada d_i, i dugumunun dogrudan bagimlilik sayisidir (out-degree).
@@ -14,9 +14,12 @@ import pandas as pd
 from scipy.sparse import csr_matrix
 
 
-def build_weight_matrix(nodes_df: pd.DataFrame, edges_df: pd.DataFrame,) -> tuple[csr_matrix, list[str], np.ndarray]:
-    """nodes _df ve edges_df tablolarindan satir-normalize seyrek W matrisini kurar.
-    
+def build_weight_matrix(
+    nodes_df: pd.DataFrame,
+    edges_df: pd.DataFrame,
+) -> tuple[csr_matrix, list[str], np.ndarray]:
+    """nodes_df ve edges_df tablolarindan satir-normalize seyrek W matrisini kurar.
+
     Parametreler
     ------------
     nodes_df : pd.DataFrame
@@ -24,13 +27,12 @@ def build_weight_matrix(nodes_df: pd.DataFrame, edges_df: pd.DataFrame,) -> tupl
     edges_df : pd.DataFrame
         'dependent_id' ve 'dependency_id' sutunlarini iceren yonlu kenar tablosu.
 
-    
     Donus
     -----
     W : scipy.sparse.csr_matrix, shape (n, n)
         Negatif olmayan, satir toplamlari en fazla 1 olan agirlik matrisi.
     node_ids : list[str]
-        Matrisin satir/sutun indexine karsilik gelen sabit dugum sirasi.
+        Matrisin satir/sutun indeksine karsilik gelen sabit dugum sirasi.
     out_degrees : np.ndarray, shape (n,), dtype int64
         Her dugumun dogrudan bagimlilik sayisi (d_i).
     """
@@ -56,15 +58,20 @@ def build_weight_matrix(nodes_df: pd.DataFrame, edges_df: pd.DataFrame,) -> tupl
         W = csr_matrix((n, n), dtype=np.float64)
         return W, node_ids, np.zeros(n, dtype=np.int64)
 
-    if edges_df[["depentend_id", "dependency_id"]].isna().any().any():
+    if edges_df[["dependent_id", "dependency_id"]].isna().any().any():
         raise ValueError("edges_df icinde bos (NaN) kenar ucu bulunuyor.")
 
-    # 3. Kenarlari indexlere cevir; tanimsiz dugum, self-loop ve tekrar kontrolu yap
+    # 3. Kenarlari indekslere cevir; tanimsiz dugum, self-loop ve tekrar kontrolu yap
     rows = np.empty(len(edges_df), dtype=np.int64)
     cols = np.empty(len(edges_df), dtype=np.int64)
     seen_edges: set[tuple[int, int]] = set()
 
-    for k, (dep_id, target_id) in enumerate(zip(edges_df["depentend_id"].astype(str), edges_df["dependency_id"].astype(str),)):
+    for k, (dep_id, target_id) in enumerate(
+        zip(
+            edges_df["dependent_id"].astype(str),
+            edges_df["dependency_id"].astype(str),
+        )
+    ):
         if dep_id not in id_to_idx or target_id not in id_to_idx:
             raise ValueError(f"Tanimsiz dugume isaret eden kenar: {dep_id} -> {target_id}")
         i = id_to_idx[dep_id]
@@ -75,14 +82,14 @@ def build_weight_matrix(nodes_df: pd.DataFrame, edges_df: pd.DataFrame,) -> tupl
             raise ValueError(f"Tekrarli kenar tespit edildi: {dep_id} -> {target_id}")
         seen_edges.add((i, j))
         rows[k] = i
-        cols[k] = j 
+        cols[k] = j
 
     # 4. Cikis dereceleri d_i ve satir-normalize agirliklar (1 / d_i)
     # rows dizisi yalnizca en az bir kenari olan dugumleri icerdiginden d_i > 0 garantidir.
     out_degrees = np.bincount(rows, minlength=n)
     weights = 1.0 / out_degrees[rows]
 
-    W = csr_matrix((weights, (rows, cols)), shape=(n,n), dtype=np.float64)
+    W = csr_matrix((weights, (rows, cols)), shape=(n, n), dtype=np.float64)
     W.sum_duplicates()
     W.sort_indices()
     return W, node_ids, out_degrees
